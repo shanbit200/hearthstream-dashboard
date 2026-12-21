@@ -8,39 +8,73 @@ import type { Category, Video } from "@/lib/types";
 type Mode = "file" | "url";
 type Uploaded = { source: "stream"; stream_uid: string } | { source: "local"; local_file: string };
 
-/** Sends the file with progress, to Cloudflare Stream or (in local mode) to this server. */
-function upload(file: File, onProgress: (pct: number) => void): Promise<Uploaded> {
-  return fetch("/api/uploads", {
+/** Cloudflare needs chunks that are multiples of 256 KiB and at least 5 MiB; 50 MiB is its recommendation. */
+const CHUNK = 50 * 1024 * 1024;
+
+/** Resumable upload to Cloudflare Stream, in chunks, so large files and flaky connections work. */
+async function uploadToStream(file: File, endpoint: string, onProgress: (pct: number) => void): Promise<Uploaded> {
+  const { Upload } = await import("tus-js-client");
+  return new Promise((resolve, reject) => {
+    let uid = "";
+    const up = new Upload(file, {
+      endpoint,
+      chunkSize: CHUNK,
+      retryDelays: [0, 3000, 10000, 30000],
+      metadata: { name: file.name, filetype: file.type },
+      removeFingerprintOnSuccess: true,
+      onAfterResponse(req, res) {
+        // Our endpoint answers the creation request with Stream's video id.
+        const id = res.getHeader("stream-media-id");
+        if (req.getMethod() === "POST" && id) uid = id;
+      },
+      onProgress: (sent, total) => onProgress(Math.round((100 * sent) / total)),
+      onError: (err) => {
+        const status = (err as { originalResponse?: { getStatus(): number } }).originalResponse?.getStatus();
+        reject(
+          new Error(
+            status === 413
+              ? "This file is larger than Cloudflare Stream accepts (30 GB)."
+              : status === 403
+                ? "Only admins can upload videos."
+                : "The upload stopped. Check your connection and try again; it will resume where it left off.",
+          ),
+        );
+      },
+      onSuccess: () => (uid ? resolve({ source: "stream", stream_uid: uid }) : reject(new Error("Cloudflare didn't return a video id. Try again."))),
+    });
+    // Resume an earlier, interrupted upload of the same file if there is one.
+    up.findPreviousUploads().then((previous) => {
+      if (previous.length) up.resumeFromPreviousUpload(previous[0]);
+      up.start();
+    });
+  });
+}
+
+/** Local development only: one PUT to this server. */
+function uploadLocal(file: File, url: string, name: string, onProgress: (pct: number) => void): Promise<Uploaded> {
+  return new Promise((resolve, reject) => {
+    const xhr = new XMLHttpRequest();
+    xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((100 * e.loaded) / e.total));
+    xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
+    xhr.onload = () =>
+      xhr.status >= 200 && xhr.status < 300 ? resolve({ source: "local", local_file: name }) : reject(new Error(`Upload failed (${xhr.status}).`));
+    xhr.open("PUT", url);
+    xhr.send(file);
+  });
+}
+
+/** Asks the server where the file should go, then sends it there with progress. */
+async function upload(file: File, onProgress: (pct: number) => void): Promise<Uploaded> {
+  const r = await fetch("/api/uploads", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ filename: file.name }),
-  })
-    .then(async (r) => {
-      const body = await r.json();
-      if (!r.ok) throw new Error(body.error ?? "Couldn't start the upload.");
-      return body as { kind: "stream" | "local"; uploadURL: string; uid?: string; name?: string };
-    })
-    .then(
-      (target) =>
-        new Promise<Uploaded>((resolve, reject) => {
-          const xhr = new XMLHttpRequest();
-          xhr.upload.onprogress = (e) => e.lengthComputable && onProgress(Math.round((100 * e.loaded) / e.total));
-          xhr.onerror = () => reject(new Error("The upload was interrupted. Check your connection and try again."));
-          xhr.onload = () => {
-            if (xhr.status < 200 || xhr.status >= 300) return reject(new Error(`Upload failed (${xhr.status}).`));
-            resolve(target.kind === "stream" ? { source: "stream", stream_uid: target.uid! } : { source: "local", local_file: target.name! });
-          };
-          if (target.kind === "stream") {
-            const data = new FormData();
-            data.append("file", file);
-            xhr.open("POST", target.uploadURL);
-            xhr.send(data);
-          } else {
-            xhr.open("PUT", target.uploadURL);
-            xhr.send(file);
-          }
-        }),
-    );
+  });
+  const target = await r.json();
+  if (!r.ok) throw new Error(target.error ?? "Couldn't start the upload.");
+  return target.kind === "stream"
+    ? uploadToStream(file, target.endpoint, onProgress)
+    : uploadLocal(file, target.uploadURL, target.name, onProgress);
 }
 
 /** Reads the duration from the file in the browser, so the card can show it straight away. */
@@ -115,7 +149,7 @@ export function VideoForm({ video, categories, coverUrl }: { video?: Video; cate
             <>
               <input name="file" type="file" accept="video/*" required={!video} />
               <small>
-                {video ? "Leave empty to keep the current video. " : ""}MP4, MOV or WebM, up to 200 MB. Large files keep uploading while you wait on this page.
+                {video ? "Leave empty to keep the current video. " : ""}MP4, MOV or WebM, up to 30 GB. Keep this page open while it uploads; if the connection drops, choose the same file again to resume.
               </small>
             </>
           ) : (

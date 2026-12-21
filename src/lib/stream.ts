@@ -31,12 +31,29 @@ async function call<T>(path: string, init?: RequestInit): Promise<T> {
   return body.result as T;
 }
 
-/** A one-time URL the browser can POST the file to, up to 200 MB. */
-export async function createDirectUpload(): Promise<{ uploadURL: string; uid: string }> {
-  return call("/direct_upload", {
+/**
+ * Starts a resumable (tus) upload on Stream and returns the one-time URL the
+ * browser sends the file to in chunks. Works for files up to 30 GB.
+ */
+export async function createTusUpload(length: number, name: string): Promise<{ location: string; uid: string }> {
+  const b64 = (v: string) => Buffer.from(v, "utf8").toString("base64");
+  const res = await fetch(`${api()}?direct_user=true`, {
     method: "POST",
-    body: JSON.stringify({ maxDurationSeconds: 4 * 60 * 60, requireSignedURLs: true }),
+    headers: {
+      Authorization: `Bearer ${process.env.CF_STREAM_API_TOKEN}`,
+      "Tus-Resumable": "1.0.0",
+      "Upload-Length": String(length),
+      "Upload-Metadata": [`name ${b64(name || "video")}`, "requiresignedurls", `maxdurationseconds ${b64(String(4 * 60 * 60))}`].join(","),
+    },
+    cache: "no-store",
   });
+  const location = res.headers.get("location");
+  const uid = res.headers.get("stream-media-id");
+  if (res.status !== 201 || !location || !uid) {
+    const body = (await res.json().catch(() => ({}))) as { errors?: { message: string }[] };
+    throw new Error(body.errors?.[0]?.message || `Cloudflare Stream refused the upload (${res.status})`);
+  }
+  return { location, uid };
 }
 
 export async function getStreamVideo(
@@ -65,7 +82,16 @@ async function signToken(uid: string, ttlSeconds = 4 * 60 * 60): Promise<string>
     .sign(await keyPromise);
 }
 
-const host = () => `https://customer-${process.env.CF_STREAM_CUSTOMER_CODE}.cloudflarestream.com`;
+/** Accepts the bare code, "customer-<code>" or the full hostname, since all three get pasted. */
+function customerCode(): string {
+  return (process.env.CF_STREAM_CUSTOMER_CODE ?? "")
+    .trim()
+    .replace(/^https?:\/\//, "")
+    .replace(/\.cloudflarestream\.com.*$/, "")
+    .replace(/^customer-/, "");
+}
+
+const host = () => `https://customer-${customerCode()}.cloudflarestream.com`;
 
 /** The URL the player should load for this video. */
 export async function playbackSource(video: Video): Promise<string | null> {

@@ -2,21 +2,14 @@ import { randomUUID } from "node:crypto";
 import { NextResponse } from "next/server";
 import { getCurrentUser } from "@/lib/auth";
 import { localMode, streamConfigured } from "@/lib/config";
-import { createDirectUpload } from "@/lib/stream";
 
 /** Hands the Studio a place to send a video file. Admins only. */
 export async function POST(request: Request) {
   const user = await getCurrentUser();
   if (user?.role !== "admin") return NextResponse.json({ error: "Not allowed." }, { status: 403 });
 
-  if (streamConfigured) {
-    try {
-      const { uploadURL, uid } = await createDirectUpload();
-      return NextResponse.json({ kind: "stream", uploadURL, uid });
-    } catch (e) {
-      return NextResponse.json({ error: (e as Error).message }, { status: 502 });
-    }
-  }
+  // Stream uploads go through the resumable endpoint at /api/uploads/tus.
+  if (streamConfigured) return NextResponse.json({ kind: "stream", endpoint: "/api/uploads/tus" });
 
   if (localMode) {
     const { filename } = (await request.json().catch(() => ({}))) as { filename?: string };

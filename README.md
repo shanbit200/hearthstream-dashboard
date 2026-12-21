@@ -35,12 +35,11 @@ With no Supabase settings the app runs in **local development mode**: data lives
 | Sign-in / sign-up | `src/app/(auth)/`, `src/app/actions/auth.ts` |
 | Data access (Supabase or local files, same interface) | `src/lib/data/` |
 | Roles | `profiles.role` (`viewer`/`admin`); enforced by row level security and `requireAdmin()` |
-| Uploads | Browser → Cloudflare Stream direct upload (`/api/uploads`); Studio polls until processed |
+| Uploads | Browser → Cloudflare Stream in resumable 50 MB chunks (tus, `/api/uploads/tus`), up to 30 GB; Studio polls until processed |
 | Playback | `src/lib/stream.ts` signs short-lived tokens; `src/components/Player.tsx` plays HLS and saves progress |
 
 ## Known limits of this MVP
 
-- Basic Stream uploads cap at 200 MB per file. Larger files need resumable (tus) uploads.
 - Only the Cinema theme is included. Journal, Gallery and Theatre come later.
 - Phone and one-time-code sign-in are not included yet.
 - Anyone who signs up gets viewer access. Restrict sign-ups in Supabase (or add an invite list) before sharing the link.
