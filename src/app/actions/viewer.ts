@@ -2,20 +2,14 @@
 
 import { refresh } from "next/cache";
 import { getCurrentUser } from "@/lib/auth";
-import { repo } from "@/lib/data";
+import { saveProgressFor, setFavoriteFor } from "@/lib/viewer";
 
 export async function toggleFavorite(videoId: string, on: boolean): Promise<void> {
   const user = await getCurrentUser();
-  if (!user) return;
-  if (!(await repo.getVideo(videoId, { all: user.role === "admin" }))) return;
-  await repo.setFavorite(user.id, videoId, on);
-  refresh();
+  if (user && (await setFavoriteFor(user, videoId, on))) refresh();
 }
 
 export async function saveProgress(videoId: string, position: number, duration: number): Promise<void> {
   const user = await getCurrentUser();
-  if (!user) return;
-  if (!Number.isFinite(position) || !Number.isFinite(duration) || duration <= 0) return;
-  if (!(await repo.getVideo(videoId, { all: user.role === "admin" }))) return;
-  await repo.saveProgress(user.id, videoId, Math.max(0, Math.min(position, duration)), duration);
+  if (user) await saveProgressFor(user, videoId, position, duration);
 }

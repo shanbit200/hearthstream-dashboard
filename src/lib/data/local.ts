@@ -189,6 +189,13 @@ export const localRepo: Repo = {
     return new Set((await read()).history.map((h) => h.video_id)).size;
   },
 
+  async deleteAccount(userId) {
+    await mutate((db) => {
+      db.favorites = db.favorites.filter((f) => f.user_id !== userId);
+      db.history = db.history.filter((h) => h.user_id !== userId);
+    });
+  },
+
   async getSettings() {
     return (await read()).settings;
   },

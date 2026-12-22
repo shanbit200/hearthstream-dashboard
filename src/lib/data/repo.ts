@@ -22,6 +22,9 @@ export interface Repo {
   /** Number of distinct videos anyone has started watching (admin only). */
   countWatchedVideos(): Promise<number>;
 
+  /** Permanently removes this user's account, favorites and history. */
+  deleteAccount(userId: string): Promise<void>;
+
   getSettings(): Promise<Settings>;
   updateSettings(settings: Settings): Promise<void>;
 

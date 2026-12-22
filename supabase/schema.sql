@@ -74,6 +74,22 @@ returns boolean language sql stable security definer set search_path = public as
   select exists (select 1 from public.profiles where id = auth.uid() and role = 'admin');
 $$;
 
+-- Lets signed-in people delete their own account from the mobile app. Their
+-- profile, favorites and history go with it. The only admin can't be deleted.
+create or replace function public.delete_my_account()
+returns void language plpgsql security definer set search_path = '' as $$
+begin
+  if auth.uid() is null then
+    raise exception 'Not signed in.';
+  end if;
+  if public.is_admin() and (select count(*) from public.profiles where role = 'admin') = 1 then
+    raise exception 'You are the only admin. Make someone else an admin first.';
+  end if;
+  delete from auth.users where id = auth.uid();
+end $$;
+revoke execute on function public.delete_my_account() from public, anon;
+grant execute on function public.delete_my_account() to authenticated;
+
 -- Row level security
 alter table public.profiles enable row level security;
 alter table public.categories enable row level security;

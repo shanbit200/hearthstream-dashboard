@@ -1,0 +1,35 @@
+{
+  "expo": {
+    "name": "HearthStream",
+    "slug": "hearthstream",
+    "scheme": "hearthstream",
+    "version": "1.0.0",
+    "platforms": ["ios", "android"],
+    "orientation": "default",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "backgroundColor": "#100e0e",
+    "ios": {
+      "bundleIdentifier": "com.hearthstream.app",
+      "supportsTablet": false,
+      "config": { "usesNonExemptEncryption": false }
+    },
+    "android": {
+      "package": "com.hearthstream.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#f5a86d",
+        "foregroundImage": "./assets/android-foreground.png",
+        "monochromeImage": "./assets/android-monochrome.png"
+      }
+    },
+    "plugins": [
+      "expo-router",
+      "expo-video",
+      "expo-image",
+      "expo-web-browser",
+      "expo-font",
+      ["expo-splash-screen", { "image": "./assets/splash.png", "imageWidth": 220, "backgroundColor": "#100e0e" }]
+    ],
+    "experiments": { "typedRoutes": true }
+  }
+}

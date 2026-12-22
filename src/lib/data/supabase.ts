@@ -105,6 +105,12 @@ export const supabaseRepo: Repo = {
     return new Set(watched.map((r) => r.video_id)).size;
   },
 
+  async deleteAccount() {
+    // The database function always deletes the calling user, whoever that is.
+    const s = await db();
+    check(await s.rpc("delete_my_account"));
+  },
+
   async getSettings() {
     const s = await db();
     const row = check(await s.from("settings").select("library_name").eq("id", 1).maybeSingle());

@@ -3,7 +3,7 @@ import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 import { cache } from "react";
 import { localMode } from "./config";
-import { createSupabaseServerClient } from "./supabase/server";
+import { bearerToken, createSupabaseServerClient } from "./supabase/server";
 import type { Role, User } from "./types";
 
 export const LOCAL_SESSION_COOKIE = "hs_local_user";
@@ -16,14 +16,14 @@ const localUsers: Record<Role, User> = {
 /** The signed-in user, or null. Read once per request. */
 export const getCurrentUser = cache(async (): Promise<User | null> => {
   if (localMode) {
-    const role = (await cookies()).get(LOCAL_SESSION_COOKIE)?.value;
+    const role = (await bearerToken())?.replace(/^local-/, "") ?? (await cookies()).get(LOCAL_SESSION_COOKIE)?.value;
     return role === "admin" || role === "viewer" ? localUsers[role] : null;
   }
 
   const supabase = await createSupabaseServerClient();
   const {
     data: { user },
-  } = await supabase.auth.getUser();
+  } = await supabase.auth.getUser(await bearerToken());
   if (!user) return null;
 
   const { data: profile } = await supabase

@@ -12,9 +12,12 @@ export async function proxy(request: NextRequest) {
   const key = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
   const isPublic = PUBLIC_PATHS.some((p) => request.nextUrl.pathname.startsWith(p));
 
+  // The mobile app sends a bearer token; those routes check it themselves.
+  if (request.nextUrl.pathname.startsWith("/api/mobile/")) return NextResponse.next();
+
   // Local development mode: a single cookie stands in for the session.
   if (!url || !key) {
-    if (!isPublic && !request.cookies.get("hs_local_user")) {
+    if (!isPublic && !request.cookies.get("hs_local_user") && !request.headers.get("authorization")) {
       return NextResponse.redirect(new URL("/login", request.url));
     }
     return NextResponse.next();
