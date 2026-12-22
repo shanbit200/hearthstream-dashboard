@@ -2,8 +2,10 @@
 
 import { cookies, headers } from "next/headers";
 import { redirect } from "next/navigation";
-import { LOCAL_SESSION_COOKIE } from "@/lib/auth";
+import { AFTER_LOGIN_COOKIE, afterLogin } from "@/lib/after-login";
+import { getCurrentUser, LOCAL_SESSION_COOKIE } from "@/lib/auth";
 import { localMode } from "@/lib/config";
+import { repo } from "@/lib/data";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 
 export type AuthState = { error?: string; message?: string };
@@ -20,7 +22,7 @@ export async function signIn(_: AuthState, form: FormData): Promise<AuthState> {
   const supabase = await createSupabaseServerClient();
   const { error } = await supabase.auth.signInWithPassword({ email, password });
   if (error) return { error: "That email and password don't match an account." };
-  redirect("/");
+  redirect(afterLogin(form.get("next")) ?? "/");
 }
 
 export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
@@ -46,8 +48,12 @@ export async function signUp(_: AuthState, form: FormData): Promise<AuthState> {
   redirect("/");
 }
 
-export async function signInWithGoogle(): Promise<void> {
+export async function signInWithGoogle(form: FormData): Promise<void> {
   if (localMode) return;
+  const next = afterLogin(form.get("next"));
+  const jar = await cookies();
+  if (next) jar.set(AFTER_LOGIN_COOKIE, next, { httpOnly: true, secure: process.env.NODE_ENV === "production", sameSite: "lax", path: "/", maxAge: 600 });
+  else jar.delete(AFTER_LOGIN_COOKIE);
   const origin = (await headers()).get("origin") ?? process.env.NEXT_PUBLIC_SITE_URL ?? "";
   const supabase = await createSupabaseServerClient();
   const { data, error } = await supabase.auth.signInWithOAuth({
@@ -58,10 +64,10 @@ export async function signInWithGoogle(): Promise<void> {
   redirect(data.url);
 }
 
-export async function localSignIn(role: "admin" | "viewer"): Promise<void> {
+export async function localSignIn(role: "admin" | "viewer", next: string | null): Promise<void> {
   if (!localMode) return;
   (await cookies()).set(LOCAL_SESSION_COOKIE, role, { httpOnly: true, sameSite: "lax", path: "/" });
-  redirect(role === "admin" ? "/studio" : "/");
+  redirect(afterLogin(next) ?? (role === "admin" ? "/studio" : "/"));
 }
 
 export async function signOut(): Promise<void> {
@@ -72,4 +78,27 @@ export async function signOut(): Promise<void> {
     await supabase.auth.signOut();
   }
   redirect("/login");
+}
+
+/** Permanently deletes the signed-in person's own account. */
+export async function deleteAccount(_: AuthState, form: FormData): Promise<AuthState> {
+  if (form.get("confirm") !== "on") return { error: "Tick the box to confirm." };
+  const user = await getCurrentUser();
+  if (!user) return { error: "You're signed out. Reload this page and sign in again." };
+  try {
+    await repo.deleteAccount(user.id);
+  } catch (e) {
+    const message = e instanceof Error ? e.message : "";
+    if (/only admin/i.test(message)) return { error: message };
+    console.error("Delete account:", e);
+    return { error: "Your account wasn't deleted because something went wrong. Please try again." };
+  }
+  if (localMode) {
+    (await cookies()).delete(LOCAL_SESSION_COOKIE);
+  } else {
+    // The account is gone, so this only clears the session from this browser.
+    const supabase = await createSupabaseServerClient();
+    await supabase.auth.signOut({ scope: "local" });
+  }
+  redirect("/delete-account?deleted=1");
 }

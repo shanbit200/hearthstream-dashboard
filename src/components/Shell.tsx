@@ -114,6 +114,10 @@ export function Shell({ user, theme, localMode, children }: { user: User; theme:
                 <small className="auth-role">{user.role === "admin" ? "Admin" : "Viewer"}</small>
               </div>
             </div>
+            <div className="side-links">
+              <Link href="/privacy">Privacy</Link>
+              <Link href="/delete-account">Delete account</Link>
+            </div>
           </div>
         </aside>
         <main className="workspace">

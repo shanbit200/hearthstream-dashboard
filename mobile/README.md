@@ -31,17 +31,22 @@ The result is `dist/HearthStream.apk`. Send it to an Android phone, open it, and
 
 For each new version, raise `version` and `android.versionCode` in `app.json`.
 
-## Build for the stores or iPhone
+## Build for Google Play
 
-Needs an Expo account. Add the `EXPO_PUBLIC_` values to the EAS project first, because `.env.local` isn't uploaded.
+`npm run build:play` makes `dist/HearthStream.aab`, signed with the same key. Upload it in Play Console. Every upload needs a higher `android.versionCode` than the last.
 
-- `npx eas-cli@latest build --platform android` makes the file Google Play needs. Use the key in `credentials/` if people should be able to update from the APK.
-- `npx eas-cli@latest build --platform ios` needs a paid Apple Developer account.
-
-Before the first store release:
+Before the first upload:
 
 - Check the app ID, `com.hearthstream.app` in `app.json`. It can't change after publishing.
-- iPhone: Apple requires a privacy-focused sign-in option next to Google. Turn on the Apple provider in Supabase, then set `EXPO_PUBLIC_APPLE_SIGN_IN=1`.
+- Choose the app signing key. By default Google makes a new one, and then people who installed the APK must uninstall it before installing from Play. To avoid that, choose to use your own key and give Google the one in `credentials/`.
+
+For the listing, use `/privacy` on your website as the privacy policy and `/delete-account` as the account deletion link. Set `CONTACT_EMAIL` on the website first. You also need the Data safety form and a test account for Google's reviewers. Personal developer accounts created after 13 November 2023 must first run a closed test with at least 12 people for 14 days in a row.
+
+## Build for iPhone
+
+Needs an Expo account and a paid Apple Developer account. Add the `EXPO_PUBLIC_` values to the EAS project first, because `.env.local` isn't uploaded. Then run `npx eas-cli@latest build --platform ios`.
+
+Apple requires a privacy-focused sign-in option next to Google. Turn on the Apple provider in Supabase, then set `EXPO_PUBLIC_APPLE_SIGN_IN=1`.
 
 ## Checks
 

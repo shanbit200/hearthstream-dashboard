@@ -1,9 +1,11 @@
 import { router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
 import { useState } from "react";
 import { Alert, Pressable, StyleSheet, View } from "react-native";
 import { Icon, type IconName } from "@/components/Icon";
 import { LibraryScreen } from "@/components/Screen";
 import { Heading, SectionHead, Txt } from "@/components/ui";
+import { API_URL } from "@/lib/config";
 import { initials } from "@/lib/format";
 import { useLibraryState } from "@/lib/library";
 import { useSession } from "@/lib/session";
@@ -77,6 +79,7 @@ export default function Profile() {
           <View style={s.themes} accessibilityRole="radiogroup">{THEME_IDS.map((id) => <ThemeCard key={id} id={id} />)}</View>
           <View style={[s.list, { backgroundColor: t.panel, borderColor: t.line }]}>
             <Item icon="clock" label="Watch history" arrow onPress={() => router.navigate({ pathname: "/my-list", params: { tab: "history" } })} />
+            <Item icon="lock" label="Privacy policy" arrow onPress={() => void WebBrowser.openBrowserAsync(`${API_URL}/privacy`)} />
             <Item icon="out" label="Sign out" onPress={signOut} />
             <Item icon="trash" label={deleting ? "Deleting…" : "Delete account"} danger last onPress={deleting ? () => {} : confirmDelete} />
           </View>

@@ -1,3 +1,5 @@
+import Link from "next/link";
+
 function Lockup() {
   return (
     <div className="auth-lockup">
@@ -30,6 +32,9 @@ export default function AuthLayout({ children }: { children: React.ReactNode }) 
             <Lockup />
           </div>
           {children}
+          <p className="auth-switch">
+            <Link className="auth-guest" href="/privacy">Privacy policy</Link>
+          </p>
         </div>
       </div>
     </section>

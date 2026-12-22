@@ -1,4 +1,6 @@
-// Builds a signed Android app (APK) on this computer: npm run build:apk
+// Builds the signed Android app on this computer.
+//   npm run build:apk   a file to install directly on a phone
+//   npm run build:play  the file to upload to Google Play
 // Needs Android Studio. The signing key is made once and kept in credentials/.
 import { execFileSync } from "node:child_process";
 import { Buffer } from "node:buffer";
@@ -9,6 +11,7 @@ import { join, resolve } from "node:path";
 
 const root = resolve(import.meta.dirname, "..");
 process.chdir(root);
+const play = process.argv.includes("--play");
 const stop = (message) => {
   console.error(`\n${message}\n`);
   process.exit(1);
@@ -47,7 +50,7 @@ run("npx", ["expo", "prebuild", "--platform", "android", "--no-install", "--no-c
 
 // The bundler can reuse work made with older settings, so start it afresh.
 rmSync(join(tmpdir(), "metro-cache"), { recursive: true, force: true });
-run("./gradlew", [":app:createBundleReleaseJsAndAssets", "--rerun", ":app:assembleRelease", "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a", "--console=plain"], {
+run("./gradlew", [":app:createBundleReleaseJsAndAssets", "--rerun", play ? ":app:bundleRelease" : ":app:assembleRelease", "-PreactNativeArchitectures=arm64-v8a,armeabi-v7a", "--console=plain"], {
   cwd: join(root, "android"),
   env: {
     ...env,
@@ -58,9 +61,10 @@ run("./gradlew", [":app:createBundleReleaseJsAndAssets", "--rerun", ":app:assemb
   },
 });
 
-const built = join(root, "android/app/build/outputs/apk/release/app-release.apk");
-const bundle = execFileSync("unzip", ["-p", built, "assets/index.android.bundle"], { maxBuffer: 1 << 28 });
+const built = join(root, "android/app/build/outputs", play ? "bundle/release/app-release.aab" : "apk/release/app-release.apk");
+const bundle = execFileSync("unzip", ["-p", built, play ? "base/assets/index.android.bundle" : "assets/index.android.bundle"], { maxBuffer: 1 << 28 });
 for (const value of [api, supabase, key]) if (!bundle.includes(value.trim().replace(/\/+$/, ""))) stop("The app was built without the current settings. Run this again.");
 mkdirSync("dist", { recursive: true });
-copyFileSync(built, "dist/HearthStream.apk");
-console.log("\nDone: mobile/dist/HearthStream.apk\nBack up mobile/credentials/ somewhere safe. Without it you can't update the app.\n");
+const output = `dist/HearthStream.${play ? "aab" : "apk"}`;
+copyFileSync(built, output);
+console.log(`\nDone: mobile/${output}\nBack up mobile/credentials/ somewhere safe. Without it you can't update the app.\n`);

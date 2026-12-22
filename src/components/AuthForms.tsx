@@ -4,9 +4,10 @@ import Link from "next/link";
 import { useActionState, useState } from "react";
 import { localSignIn, signIn, signInWithGoogle, signUp, type AuthState } from "@/app/actions/auth";
 
-function GoogleButton() {
+function GoogleButton({ next }: { next?: string | null }) {
   return (
     <form action={signInWithGoogle}>
+      {next && <input type="hidden" name="next" value={next} />}
       <button className="auth-google" type="submit">
         <span className="gmark" aria-hidden="true">G</span> Continue with Google
       </button>
@@ -29,13 +30,14 @@ function Password({ name, label, autoComplete }: { name: string; label: string; 
   );
 }
 
-export function LoginForm({ googleError }: { googleError: boolean }) {
+export function LoginForm({ googleError, next }: { googleError: boolean; next: string | null }) {
   const [state, action, pending] = useActionState<AuthState, FormData>(signIn, {});
   return (
     <>
-      <GoogleButton />
+      <GoogleButton next={next} />
       <div className="auth-divider">or sign in with email</div>
       <form className="auth-form" action={action}>
+        {next && <input type="hidden" name="next" value={next} />}
         <label className="field">
           <span>Email address</span>
           <input required name="email" type="email" autoComplete="email" placeholder="you@example.com" />
@@ -89,7 +91,7 @@ export function SignupForm() {
   );
 }
 
-export function LocalLogin() {
+export function LocalLogin({ next = null }: { next?: string | null }) {
   return (
     <>
       <div className="auth-demo-notice">
@@ -100,10 +102,10 @@ export function LocalLogin() {
         </span>
       </div>
       <div className="auth-local">
-        <form action={localSignIn.bind(null, "admin")}>
+        <form action={localSignIn.bind(null, "admin", next)}>
           <button className="btn auth-submit" type="submit">Continue as admin</button>
         </form>
-        <form action={localSignIn.bind(null, "viewer")}>
+        <form action={localSignIn.bind(null, "viewer", next)}>
           <button className="btn secondary auth-submit" type="submit">Continue as viewer</button>
         </form>
       </div>

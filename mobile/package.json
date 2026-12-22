@@ -38,7 +38,8 @@
     "ios": "expo start --go --ios",
     "typecheck": "tsc --noEmit",
     "lint": "expo lint",
-    "build:apk": "node scripts/build-apk.mjs"
+    "build:apk": "node scripts/build-android.mjs",
+    "build:play": "node scripts/build-android.mjs --play"
   },
   "private": true
 }

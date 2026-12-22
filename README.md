@@ -37,6 +37,7 @@ With no Supabase settings the app runs in **local development mode**: data lives
 | Roles | `profiles.role` (`viewer`/`admin`); enforced by row level security and `requireAdmin()` |
 | Uploads | Browser → Cloudflare Stream in resumable 50 MB chunks (tus, `/api/uploads/tus`), up to 30 GB; Studio polls until processed |
 | Mobile app (Expo, viewers only) | `mobile/`, see [its README](mobile/README.md); served by `src/app/api/mobile/` |
+| Public pages for app stores (privacy policy, account deletion) | `src/app/(public)/`; set `CONTACT_EMAIL` to show how to reach you |
 | Playback | `src/lib/stream.ts` signs short-lived tokens; `src/components/Player.tsx` plays HLS and saves progress |
 
 ## Known limits of this MVP

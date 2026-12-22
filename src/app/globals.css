@@ -304,3 +304,6 @@ html:is([data-concept=cinema],[data-concept=gallery],[data-concept=theatre]) .bt
 html:is([data-concept=cinema],[data-concept=gallery],[data-concept=theatre]) .btn.danger:hover{background:#4d2c2e}
 /* Keep titles clear of the duration badge. */
 @media(min-width:571px){.gallery-tile .gallery-content{padding-right:56px}}
+
+.side-links{display:flex;flex-wrap:wrap;gap:4px 14px;padding:10px 12px 0;font-size:12px;color:var(--muted)}
+.side-links a:hover{color:var(--text);text-decoration:underline}
