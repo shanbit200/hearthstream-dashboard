@@ -29,15 +29,16 @@
   "devDependencies": {
     "@types/react": "~19.3.0",
     "eslint": "^9.39.5",
-    "typescript": "~6.0.3",
-    "eslint-config-expo": "~58.0.4"
+    "eslint-config-expo": "~58.0.4",
+    "typescript": "~6.0.3"
   },
   "scripts": {
     "start": "expo start",
-    "android": "expo start --android",
-    "ios": "expo start --ios",
+    "android": "expo start --go --android",
+    "ios": "expo start --go --ios",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint"
+    "lint": "expo lint",
+    "build:apk": "node scripts/build-apk.mjs"
   },
   "private": true
 }
