@@ -1,7 +1,7 @@
 # HearthStream
 
 A private video library: viewers browse and watch, admins manage videos in **Studio**.
-This is the lean MVP: Cinema theme, email + Google sign-in.
+This is the lean MVP: four themes (Cinema, Journal, Gallery, Theatre), email + Google sign-in.
 
 **Stack:** Next.js 16 (App Router) · Supabase (Postgres, Auth, Storage for covers) · Cloudflare Stream (uploads, adaptive streaming, signed playback) · hls.js · Vercel.
 
@@ -40,6 +40,6 @@ With no Supabase settings the app runs in **local development mode**: data lives
 
 ## Known limits of this MVP
 
-- Only the Cinema theme is included. Journal, Gallery and Theatre come later.
+- The chosen theme is saved per browser (cookie `hs_theme`), not per account. Themes are listed in `src/lib/themes.ts`.
 - Phone and one-time-code sign-in are not included yet.
 - Anyone who signs up gets viewer access. Restrict sign-ups in Supabase (or add an invite list) before sharing the link.

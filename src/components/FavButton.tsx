@@ -3,7 +3,7 @@
 import { useOptimistic, useTransition } from "react";
 import { toggleFavorite } from "@/app/actions/viewer";
 
-export function FavButton({ id, on, title, variant = "icon" }: { id: string; on: boolean; title: string; variant?: "icon" | "button" }) {
+export function FavButton({ id, on, title, variant = "icon" }: { id: string; on: boolean; title: string; variant?: "icon" | "button" | "tile" }) {
   const [fav, setFav] = useOptimistic(on);
   const [, start] = useTransition();
   const click = () =>
@@ -20,7 +20,7 @@ export function FavButton({ id, on, title, variant = "icon" }: { id: string; on:
     );
   }
   return (
-    <button className={"fav" + (fav ? " on" : "")} onClick={click} aria-pressed={fav} aria-label={(fav ? "Remove " : "Save ") + title + (fav ? " from favorites" : " to favorites")}>
+    <button className={(variant === "tile" ? "gallery-fav" : "fav") + (fav ? " on" : "")} onClick={click} aria-pressed={fav} aria-label={(fav ? "Remove " : "Save ") + title + (fav ? " from favorites" : " to favorites")}>
       {fav ? "♥" : "♡"}
     </button>
   );

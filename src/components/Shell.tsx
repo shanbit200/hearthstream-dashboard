@@ -5,7 +5,9 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Suspense, useState, type ReactNode } from "react";
 import { signOut } from "@/app/actions/auth";
 import { initials } from "@/lib/format";
+import type { Theme } from "@/lib/themes";
 import type { User } from "@/lib/types";
+import { ThemePicker } from "./ThemePicker";
 
 const viewerNav = [
   ["/", "⌂", "Home"],
@@ -54,7 +56,7 @@ function Search({ studio }: { studio: boolean }) {
   );
 }
 
-export function Shell({ user, localMode, children }: { user: User; localMode: boolean; children: ReactNode }) {
+export function Shell({ user, theme, localMode, children }: { user: User; theme: Theme; localMode: boolean; children: ReactNode }) {
   const pathname = usePathname();
   const [open, setOpen] = useState(false);
   const studio = pathname.startsWith("/studio");
@@ -86,6 +88,7 @@ export function Shell({ user, localMode, children }: { user: User; localMode: bo
             ))}
           </nav>
           <div className="sidebottom">
+            <ThemePicker initial={theme} />
             {user.role === "admin" &&
               (studio ? (
                 <Link href="/" className="nav">
