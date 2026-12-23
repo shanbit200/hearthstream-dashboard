@@ -1,20 +1,41 @@
 import { LinearGradient } from "expo-linear-gradient";
 import { router, useLocalSearchParams } from "expo-router";
+import { useNavigationState } from "expo-router/react-navigation";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { FavoriteButton } from "@/components/FavoriteButton";
 import { Icon } from "@/components/Icon";
+import { Rail } from "@/components/Rail";
+import { TabletDetails } from "@/components/TabletDetails";
 import { VideoRow, playVideo } from "@/components/VideoRow";
 import { Button, Cover, Heading, Message, ProgressBar, SectionHead, Txt } from "@/components/ui";
 import { dateParts, length } from "@/lib/format";
+import { useLayout } from "@/lib/layout";
 import { useLibraryState } from "@/lib/library";
 import { useTheme } from "@/lib/theme";
 
 const goBack = () => (router.canGoBack() ? router.back() : router.replace("/"));
 
+/** On tablets the side navigation stays, with the tab this video was opened from marked. */
 export default function VideoDetails() {
+  const { tablet } = useLayout();
+  const tab = useNavigationState((state) => {
+    const tabs = state.routes.find((r) => r.name === "(tabs)")?.state;
+    return tabs?.routes[tabs.index ?? 0]?.name;
+  });
+  if (!tablet) return <Details />;
+  return (
+    <View style={{ flex: 1, flexDirection: "row" }}>
+      <Rail active={tab} onPick={(picked) => router.dismissTo(picked.href)} />
+      <View style={{ flex: 1 }}><Details /></View>
+    </View>
+  );
+}
+
+function Details() {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { tablet, wide } = useLayout();
   const { id } = useLocalSearchParams<{ id: string }>();
   const { library, error } = useLibraryState();
   const v = library?.videos.find((x) => x.id === id);
@@ -35,7 +56,9 @@ export default function VideoDetails() {
   const meta = [v.categoryName, length(v.duration), date && `added ${Number(date.day)} ${date.month} ${date.year}`].filter(Boolean).join(", ");
   // Same category first, then everything else.
   const others = library!.videos.filter((x) => x.id !== v.id);
-  const next = [...others.filter((x) => x.categoryId === v.categoryId), ...others.filter((x) => x.categoryId !== v.categoryId)].slice(0, 4);
+  const next = [...others.filter((x) => x.categoryId === v.categoryId), ...others.filter((x) => x.categoryId !== v.categoryId)].slice(0, tablet ? (wide ? 5 : 6) : 4);
+
+  if (tablet) return <TabletDetails v={v} meta={meta} next={next} onBack={goBack} />;
 
   return (
     <ScrollView style={{ flex: 1, backgroundColor: t.bg }} contentContainerStyle={{ paddingBottom: insets.bottom + 24 }}>

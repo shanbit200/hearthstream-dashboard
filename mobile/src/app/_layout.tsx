@@ -11,6 +11,7 @@ import { setStatusBarStyle, StatusBar } from "expo-status-bar";
 import * as SystemUI from "expo-system-ui";
 import { useEffect } from "react";
 import { SafeAreaProvider } from "react-native-safe-area-context";
+import { useLayout } from "@/lib/layout";
 import { LibraryProvider } from "@/lib/library";
 import { SessionProvider, useSession } from "@/lib/session";
 import { ThemeProvider, useThemeChoice } from "@/lib/theme";
@@ -34,6 +35,7 @@ export default function RootLayout() {
 function Navigator() {
   const { theme, ready: themeReady } = useThemeChoice();
   const { loading, signedIn } = useSession();
+  const { rotates, tablet } = useLayout();
   const playing = usePathname().startsWith("/player/");
   const [fontsLoaded, fontError] = useFonts({
     Inter_400Regular, Inter_500Medium, Inter_600SemiBold, Inter_700Bold, Gelasio_500Medium, Gelasio_600SemiBold,
@@ -61,11 +63,12 @@ function Navigator() {
     <>
       {/* The only StatusBar in the app: a second one would reset this style when it closes. */}
       <StatusBar hidden={playing} style={barStyle} />
-      <Stack screenOptions={{ headerShown: false, orientation: "portrait", contentStyle: { backgroundColor: theme.bg } }}>
+      <Stack screenOptions={{ headerShown: false, orientation: rotates ? "default" : "portrait", contentStyle: { backgroundColor: theme.bg } }}>
         <Stack.Protected guard={signedIn}>
           <Stack.Screen name="(tabs)" />
-          <Stack.Screen name="video/[id]" />
-          <Stack.Screen name="player/[id]" options={{ orientation: "landscape", animation: "fade", navigationBarHidden: true, contentStyle: { backgroundColor: "#000" } }} />
+          {/* A fade keeps the side navigation still on tablets. */}
+          <Stack.Screen name="video/[id]" options={{ animation: tablet ? "fade" : "default" }} />
+          <Stack.Screen name="player/[id]" options={{ orientation: rotates ? "default" : "landscape", animation: "fade", navigationBarHidden: true, contentStyle: { backgroundColor: "#000" } }} />
         </Stack.Protected>
         <Stack.Protected guard={!signedIn}>
           <Stack.Screen name="sign-in" options={{ animation: "fade" }} />

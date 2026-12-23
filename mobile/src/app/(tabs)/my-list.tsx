@@ -1,24 +1,53 @@
 import { router, useLocalSearchParams } from "expo-router";
 import { Pressable, StyleSheet, View } from "react-native";
+import { Grid } from "@/components/Grid";
 import { LibraryScreen } from "@/components/Screen";
-import { VideoRow } from "@/components/VideoRow";
-import { Heading, Message, Txt } from "@/components/ui";
+import { BIG_ROW_COVER, ROW_COVER, VideoCard, VideoRow } from "@/components/VideoRow";
+import { Heading, Message, SectionHead, Txt } from "@/components/ui";
+import { useLayout } from "@/lib/layout";
+import type { Video } from "@/lib/library";
 import { useTheme } from "@/lib/theme";
 
 const TABS = [{ id: "favorites", name: "Favorites" }, { id: "history", name: "Watch history" }] as const;
 
+function Favorites({ videos }: { videos: Video[] }) {
+  const { tablet } = useLayout();
+  if (!videos.length) return <Message title="No favorites yet" body="Tap My list on a video to keep it here." />;
+  if (tablet) return <Grid columns={2} gap={24}>{videos.map((v) => <VideoCard key={v.id} v={v} />)}</Grid>;
+  return <View style={{ gap: 18 }}>{videos.map((v) => <VideoRow key={v.id} v={v} />)}</View>;
+}
+
+function History({ videos }: { videos: Video[] }) {
+  const { tablet, wide, content } = useLayout();
+  if (!videos.length) return <Message title="Nothing watched yet" body="Videos you play will show up here." />;
+  const cover = !tablet ? undefined : wide && content < 1000 ? ROW_COVER : BIG_ROW_COVER;
+  return <View style={{ gap: tablet ? 22 : 18 }}>{videos.map((v) => <VideoRow key={v.id} v={v} history cover={cover} />)}</View>;
+}
+
 export default function MyList() {
   const t = useTheme();
+  const { tablet, wide } = useLayout();
   const history = useLocalSearchParams<{ tab?: string }>().tab === "history";
   return (
     <LibraryScreen>
       {({ videos }) => {
-        const shown = history
-          ? videos.filter((v) => v.lastWatched).sort((a, b) => b.lastWatched!.localeCompare(a.lastWatched!))
-          : videos.filter((v) => v.favorite);
+        const favorites = videos.filter((v) => v.favorite);
+        const watched = videos.filter((v) => v.lastWatched).sort((a, b) => b.lastWatched!.localeCompare(a.lastWatched!));
+        const title = <Heading size={tablet ? 44 : 34} style={{ marginBottom: 16 }}>My list</Heading>;
+        if (wide) {
+          return (
+            <>
+              {title}
+              <View style={{ flexDirection: "row", gap: 44 }}>
+                <View style={{ flex: 1.45, gap: 8 }}><SectionHead title="Favorites" /><Favorites videos={favorites} /></View>
+                <View style={{ flex: 1, gap: 8 }}><SectionHead title="Watch history" /><History videos={watched} /></View>
+              </View>
+            </>
+          );
+        }
         return (
           <>
-            <Heading style={{ marginBottom: 16 }}>My list</Heading>
+            {title}
             <View style={[s.tabs, { backgroundColor: t.panel, borderColor: t.line }]}>
               {TABS.map(({ id, name }) => {
                 const on = (id === "history") === history;
@@ -29,13 +58,7 @@ export default function MyList() {
                 );
               })}
             </View>
-            {shown.length ? (
-              <View style={{ gap: 18 }}>{shown.map((v) => <VideoRow key={v.id} v={v} history={history} />)}</View>
-            ) : history ? (
-              <Message title="Nothing watched yet" body="Videos you play will show up here." />
-            ) : (
-              <Message title="No favorites yet" body="Tap My list on a video to keep it here." />
-            )}
+            {history ? <History videos={watched} /> : <Favorites videos={favorites} />}
           </>
         );
       }}

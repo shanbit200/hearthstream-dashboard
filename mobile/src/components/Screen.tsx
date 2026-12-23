@@ -1,6 +1,7 @@
 import { useState, type ReactNode } from "react";
 import { ActivityIndicator, RefreshControl, ScrollView, View } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { useLayout } from "@/lib/layout";
 import { useLibraryState, type Library } from "@/lib/library";
 import { useTheme } from "@/lib/theme";
 import { Button, Message } from "./ui";
@@ -12,6 +13,7 @@ import { Button, Message } from "./ui";
 export function LibraryScreen({ children, bleedTop }: { children: (library: Library) => ReactNode; bleedTop?: boolean }) {
   const t = useTheme();
   const insets = useSafeAreaInsets();
+  const { tablet, gutter } = useLayout();
   const { library, error, refreshing, refresh } = useLibraryState();
   // Once content reaches the clock and battery icons, put a solid strip behind them.
   const [covered, setCovered] = useState(false);
@@ -35,7 +37,13 @@ export function LibraryScreen({ children, bleedTop }: { children: (library: Libr
       <ScrollView
         onScroll={(e) => setCovered(e.nativeEvent.contentOffset.y > coverAt)}
         scrollEventThrottle={32}
-        contentContainerStyle={{ paddingTop: bleedTop ? 0 : insets.top + 14, paddingHorizontal: 20, paddingBottom: 28 }}
+        contentContainerStyle={{ 
+          paddingTop: bleedTop ? 0 : insets.top + (tablet ? 24 : 14),
+          paddingLeft: gutter,
+          paddingRight: gutter + (tablet ? insets.right : 0),
+          // Without a tab bar below, keep clear of the system navigation.
+          paddingBottom: tablet ? insets.bottom + 32 : 28,
+        }}
         keyboardShouldPersistTaps="handled"
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={refresh} tintColor={t.accent} colors={[t.accent]} progressBackgroundColor={t.panel} progressViewOffset={insets.top} />}
       >

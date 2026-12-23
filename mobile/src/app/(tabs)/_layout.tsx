@@ -1,20 +1,18 @@
-import { Tabs } from "expo-router";
-import { Icon, type IconName } from "@/components/Icon";
+import { router, Tabs } from "expo-router";
+import { Icon } from "@/components/Icon";
+import { Rail, TABS } from "@/components/Rail";
+import { useLayout } from "@/lib/layout";
 import { useTheme } from "@/lib/theme";
-
-const TABS: { name: string; title: string; icon: IconName }[] = [
-  { name: "index", title: "Home", icon: "home" },
-  { name: "browse", title: "Browse", icon: "search" },
-  { name: "my-list", title: "My list", icon: "heart" },
-  { name: "profile", title: "Profile", icon: "user" },
-];
 
 export default function TabLayout() {
   const t = useTheme();
+  const { tablet } = useLayout();
   return (
     <Tabs
+      tabBar={tablet ? ({ state }) => <Rail active={state.routes[state.index].name} onPick={(tab) => router.navigate(tab.href)} /> : undefined}
       screenOptions={{
         headerShown: false,
+        tabBarPosition: tablet ? "left" : "bottom",
         tabBarActiveTintColor: t.accent,
         tabBarInactiveTintColor: t.muted,
         tabBarHideOnKeyboard: true,

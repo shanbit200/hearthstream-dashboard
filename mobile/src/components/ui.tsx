@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, View, type StyleProp, type TextProps, type TextStyle, type ViewStyle } from "react-native";
 import { clock } from "@/lib/format";
 import { API_URL } from "@/lib/config";
+import { useLayout } from "@/lib/layout";
 import { useTheme } from "@/lib/theme";
 import { Icon, type IconName } from "./Icon";
 
@@ -29,12 +30,13 @@ export function Heading({ size = 34, bold, color, style, ...rest }: TextProps & 
 
 export function SectionHead({ title, action, onAction }: { title: string; action?: string; onAction?: () => void }) {
   const t = useTheme();
+  const { tablet } = useLayout();
   return (
     <View style={s.sectionHead}>
-      <Heading size={21} bold style={{ flexShrink: 1 }}>{title}</Heading>
+      <Heading size={tablet ? 23 : 21} bold style={{ flexShrink: 1 }}>{title}</Heading>
       {action && (
         <Pressable accessibilityRole="link" onPress={onAction} style={s.sectionAction}>
-          <Txt size={14} weight={600} color={t.accent}>{action}</Txt>
+          <Txt size={tablet ? 15 : 14} weight={600} color={t.accent}>{action}</Txt>
         </Pressable>
       )}
     </View>
@@ -95,10 +97,13 @@ export function ProgressBar({ percent, style }: { percent: number; style?: Style
   );
 }
 
-export function Chips({ items, active, onPick }: { items: { id: string | null; name: string }[]; active: string | null; onPick: (id: string | null) => void }) {
+/** `inline` keeps the row inside its container instead of running to the screen edges. */
+export function Chips({ items, active, onPick, inline }: { items: { id: string | null; name: string }[]; active: string | null; onPick: (id: string | null) => void; inline?: boolean }) {
   const t = useTheme();
+  const { gutter } = useLayout();
+  const bleed = inline ? 0 : gutter;
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={s.bleed} contentContainerStyle={s.chips} keyboardShouldPersistTaps="handled">
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexGrow: 0, marginHorizontal: -bleed }} contentContainerStyle={{ gap: 8, paddingHorizontal: bleed }} keyboardShouldPersistTaps="handled">
       {items.map((c) => {
         const on = c.id === active;
         return (
@@ -147,8 +152,6 @@ const s = StyleSheet.create({
   button: { minHeight: 50, paddingHorizontal: 18, borderWidth: 1, flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8 },
   duration: { position: "absolute", right: 6, bottom: 6, paddingHorizontal: 6, paddingVertical: 2, borderRadius: 4, backgroundColor: "rgba(0,0,0,0.78)" },
   durationText: { color: "#fff", fontFamily: FONT[600], fontSize: 12 },
-  bleed: { marginHorizontal: -20, flexGrow: 0 },
-  chips: { paddingHorizontal: 20, gap: 8 },
   chip: { minHeight: 44, paddingHorizontal: 16, borderRadius: 22, borderWidth: 1, justifyContent: "center" },
   message: { alignItems: "center", paddingVertical: 48, paddingHorizontal: 24, gap: 6 },
   center: { textAlign: "center" },

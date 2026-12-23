@@ -54,6 +54,7 @@ Apple requires a privacy-focused sign-in option next to Google. Turn on the Appl
 
 ## Known limits
 
-- Tested on an Android emulator only. Not yet run on an iPhone.
+- Tested on an Android emulator only, at phone, 7-inch and 10-inch tablet sizes. Not yet run on an iPhone or iPad.
+- Screens at least 600 points wide get the tablet layout: side navigation, and both ways up. `src/lib/layout.ts` decides which layout is used.
 - The short WebM sample clips don't resume from a saved position on Android. HLS streams, which Cloudflare uses, do.
-- No downloads or offline viewing, and no iPad layout.
+- No downloads or offline viewing.
