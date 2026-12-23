@@ -24,7 +24,8 @@ function Story({ v }: { v: Video }) {
         <Heading size={tablet ? 30 : 27} color={t.accent}>{date?.day ?? "–"}</Heading>
         <Txt size={tablet ? 14 : 12} color={t.muted}>{date?.month}</Txt>
       </View>
-      <View style={{ flex: 1, gap: 5 }}>
+      {/* flex-start measures text in whole pixels. Stretched, Android can round the width down when drawing and lose the last line. */}
+      <View style={{ flex: 1, gap: 5, alignItems: "flex-start" }}>
         <Heading size={tablet ? 21 : 19} bold numberOfLines={2}>{v.title}</Heading>
         <Txt size={14} color={t.muted} numberOfLines={3}>{v.description || v.categoryName}</Txt>
       </View>

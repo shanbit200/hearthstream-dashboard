@@ -57,8 +57,12 @@ You need a HearthStream account and an internet connection. The app is for watch
 | App icon | `icon-512.png` |
 | Feature graphic | `feature-graphic.png` |
 | Phone screenshots, in this order | `phone-1-home.png`, `phone-2-player.png`, `phone-3-history.png`, `phone-4-browse.png`, `phone-5-themes.png` |
+| 7-inch tablet screenshots | `tablet-7-1-home.png` to `tablet-7-6-theatre.png`, in number order |
+| 10-inch tablet screenshots | `tablet-10-1-home.png` to `tablet-10-8-theatre.png`, in number order |
 
 The screens are real, shown with the sample library and a made-up viewer.
+
+The tablet screenshots have no captions or frames because Google asks for the app alone on large screens. They are 16:9 (10-inch, sideways) and 9:16 (7-inch, upright).
 
 ## Other fields
 
